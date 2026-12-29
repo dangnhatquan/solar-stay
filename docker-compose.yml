@@ -1,0 +1,57 @@
+name: solar-stay
+
+services:
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports: ['${WEB_PORT:-8080}:80']
+    depends_on: { api: { condition: service_healthy } }
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://solar:${POSTGRES_PASSWORD:?}@postgres:5432/solar
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: minio
+      S3_ACCESS_KEY: ${MINIO_USER:?}
+      S3_SECRET_KEY: ${MINIO_PASSWORD:?}
+      CLEANING_MINUTES: ${CLEANING_MINUTES:-60}
+      SEED_ADMINS: ${SEED_ADMINS:?}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_started }
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      start_period: 20s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: solar, POSTGRES_DB: solar, POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?}' }
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U solar'], interval: 5s, retries: 10 }
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # keeps logins and queued bookings across restarts; never drops queue data when memory is tight
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes: ['redis:/data']
+    healthcheck: { test: ['CMD', 'redis-cli', 'ping'], interval: 5s, retries: 10 }
+
+  # MinIO stopped publishing images in 2026; this is the maintained community fork. It is not reachable from outside.
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    restart: unless-stopped
+    command: server /data --console-address :9001
+    environment: { MINIO_ROOT_USER: '${MINIO_USER:?}', MINIO_ROOT_PASSWORD: '${MINIO_PASSWORD:?}' }
+    ports: ['127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001'] # console, this machine only
+    volumes: ['minio:/data']
+
+volumes:
+  postgres:
+  redis:
+  minio:
