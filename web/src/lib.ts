@@ -10,6 +10,19 @@ export type BookingDetail = Booking & { guests: Guest[]; lines: Line[] };
 export type Offer = { roomId: number; code: string; name: string; available: boolean; total: number; lines: Line[]; conflicts: { id: number; start: string; end: string; blockedUntil: string }[] };
 export type User = { id: number; username: string; displayName: string };
 
+/** Phone photos are often over 3 MB; the server keeps 2400px anyway, and Netlify refuses bodies near 8 MB. */
+export async function shrink(file: File): Promise<Blob> {
+  if (file.size < 3e6) return file;
+  try {
+    const img = await createImageBitmap(file), k = Math.min(1, 2600 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    return (await new Promise<Blob | null>(ok => c.toBlob(ok, 'image/jpeg', 0.9))) ?? file;
+  } catch {
+    return file; // let the server judge it
+  }
+}
+
 export const STATUS: Record<Status, string> = { new: 'Mới', deposited: 'Đã cọc', checked_in: 'Đang ở', completed: 'Hoàn thành', cancelled: 'Đã hủy' };
 
 export class ApiError extends Error {

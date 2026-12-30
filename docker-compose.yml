@@ -51,6 +51,16 @@ services:
     ports: ['127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001'] # console, this machine only
     volumes: ['minio:/data']
 
+  # Puts the api on the internet, for a web app hosted elsewhere. Off unless named: docker compose up -d api tunnel
+  # Default is a temporary trycloudflare.com address; .env.example shows how to get a fixed one.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: ${TUNNEL_CMD:-tunnel --url http://api:3000}
+    environment: { TUNNEL_TOKEN: '${TUNNEL_TOKEN:-}' }
+    depends_on: { api: { condition: service_healthy } }
+
 volumes:
   postgres:
   redis:

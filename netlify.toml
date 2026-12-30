@@ -1,0 +1,15 @@
+# Web on Netlify. Set API_URL in Site configuration > Environment variables, then redeploy.
+[build]
+  base = "web"
+  publish = "dist"
+  command = "npm ci --include=dev && npm run build:netlify"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"

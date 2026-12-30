@@ -3,7 +3,7 @@ import { Alert, App, Button, Card, Checkbox, Col, Empty, Flex, Form, Input, Moda
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Board, drawBoard, ICONS, saveBoard } from '../board';
-import { api, Rates, refresh, Room, sendText, short, useRooms } from '../lib';
+import { api, Rates, refresh, Room, sendText, short, shrink, useRooms } from '../lib';
 import { Item, Loading, MoneyInput, PageTitle, useAction } from '../ui';
 
 export function Rooms() {
@@ -76,7 +76,7 @@ function RoomEditor({ room }: { room: Room }) {
   };
   const setPhoto = async (slot: number, file: File | null) => {
     const f = new FormData();
-    if (file) f.append('file', file);
+    if (file) f.append('file', await shrink(file), 'photo.jpg');
     await run(() => (file ? api('POST', `/rooms/${room.id}/photos/${slot}`, f) : api('DELETE', `/rooms/${room.id}/photos/${slot}`)), file ? 'Đã đổi ảnh' : 'Đã gỡ ảnh');
     refresh();
   };

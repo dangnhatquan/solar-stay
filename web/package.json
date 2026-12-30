@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build",
+    "build:netlify": "npm run build && node netlify-redirects.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

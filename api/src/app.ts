@@ -46,6 +46,8 @@ export async function createApp() {
   app.setGlobalPrefix('api');
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  // guest data passes through Netlify and Cloudflare: neither may keep a copy
+  app.use((_: unknown, res: Response, next: () => void) => { res.set('Cache-Control', 'private, no-store'); next(); });
   app.enableShutdownHooks();
   return app;
 }

@@ -57,6 +57,7 @@ test('chưa đăng nhập thì không vào được gì', async () => {
     assert.equal((await anon('GET', p)).status, 401, p);
   assert.equal((await anon('POST', '/bookings', {})).status, 401);
   assert.equal((await anon('GET', '/health')).status, 200);
+  assert.match((await fetch(`${base}/api/health`)).headers.get('cache-control')!, /no-store/);
 });
 
 test('dữ liệu ban đầu: 2 admin, 4 phòng, không lộ mật khẩu', async () => {

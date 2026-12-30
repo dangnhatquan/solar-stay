@@ -2,7 +2,7 @@ import { CameraOutlined, DeleteOutlined, SendOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Col, Collapse, Descriptions, Drawer, Empty, Flex, Image, Input, Popconfirm, Radio, Row, Space, Typography, Upload } from 'antd';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-import { addDays, api, at, Booking, BookingDetail, dm, Guest, HOUR, MIN, money, nextHalfHour, plus, refresh, sendText, span, Status, STATUS, useOffers, useRooms, vnDate, vnTime } from './lib';
+import { addDays, api, at, Booking, BookingDetail, dm, Guest, HOUR, MIN, money, nextHalfHour, plus, refresh, sendText, shrink, span, Status, STATUS, useOffers, useRooms, vnDate, vnTime } from './lib';
 import { AuditList } from './pages/audit';
 import { DateInput, DateTime, Item, Loading, MoneyInput, StatusTag, useAction, useIsPhone } from './ui';
 
@@ -194,12 +194,19 @@ function Guests({ b }: { b: BookingDetail }) {
   const { busy, run } = useAction();
   const { message } = App.useApp();
   const upload = async (files: File[]) => {
-    const f = new FormData();
-    files.slice(0, 6).forEach(x => f.append('files', x));
-    const r = await run(() => api<{ results: { source: 'qr' | 'ocr' | null }[] }>('POST', `/bookings/${b.id}/id-photos`, f));
+    // one photo per request: reading several cards can outlast Netlify's 26-second limit
+    const read: ('qr' | 'ocr' | null)[] = [];
+    const ok = await run(async () => {
+      for (const x of files.slice(0, 6)) {
+        const f = new FormData();
+        f.append('files', await shrink(x), 'cccd.jpg');
+        read.push((await api<{ results: { source: 'qr' | 'ocr' | null }[] }>('POST', `/bookings/${b.id}/id-photos`, f)).results[0].source);
+      }
+      return true;
+    });
     refresh();
-    if (!r) return;
-    const missed = r.results.filter(x => !x.source).length, ocr = r.results.some(x => x.source === 'ocr');
+    if (!ok) return;
+    const missed = read.filter(s => !s).length, ocr = read.includes('ocr');
     if (missed) message.warning(`Đã lưu ảnh nhưng ${missed} ảnh không đọc được chữ. Chụp rõ mã QR trên thẻ hoặc nhập tay.`, 6);
     else message.success(ocr ? 'Đã điền từ chữ trên thẻ. Kiểm tra lại giúp nhé.' : 'Đã điền thông tin từ mã QR');
   };

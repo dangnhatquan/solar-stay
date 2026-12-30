@@ -22,6 +22,22 @@ Những lần sau chỉ cần `docker compose up -d`. Thêm `--build` khi vừa 
 - Dùng ở ngoài và 24/24: cần đặt lên VPS và có **https**, ví dụ qua Cloudflare Tunnel hoặc Caddy trỏ vào cổng 8080. Đừng mở thẳng http ra internet, vì trang có ảnh CCCD của khách. Nút chia sẻ sang Zalo trên iPhone cũng chỉ chạy khi có https.
 - Safari > Chia sẻ > Thêm vào MH chính để mở như một ứng dụng.
 
+## Web trên Netlify, server trên máy này
+
+Mọi thứ trừ `web` chạy bằng Docker, API ra internet qua Cloudflare Tunnel (https có sẵn):
+
+```bash
+docker compose stop web
+docker compose up -d --build api tunnel
+docker compose logs tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1
+```
+
+Trên Netlify: tạo site từ repo GitHub (cấu hình đọc từ `netlify.toml`), thêm biến `API_URL` bằng địa chỉ vừa in ra, rồi deploy.
+
+- Địa chỉ `trycloudflare.com` là tạm, **đổi mỗi lần tunnel khởi động lại**. Khi đó phải sửa `API_URL` và deploy lại. Muốn cố định: tạo tunnel trong trang quản trị Cloudflare, trỏ public hostname về `http://api:3000`, rồi điền `TUNNEL_CMD` và `TUNNEL_TOKEN` trong `.env`.
+- Máy này phải bật, có mạng và không ngủ.
+- Tắt khỏi internet: `docker compose stop tunnel`.
+
 ## Quy tắc đang áp dụng
 
 - **Tính tiền:** gói nhỏ hơn gần nhất + số giờ lẻ × giá thêm giờ. Nửa giờ tính nửa giá. Dưới 3 giờ tính gói 3 giờ. Giờ lẻ không bao giờ đắt hơn gói kế tiếp. Nếu gói Qua đêm (21h–9h) hoặc Cả ngày (14h–12h) cộng giờ ngoài khung rẻ hơn thì lấy gói đó. Sửa ở `api/src/pricing.ts`.
